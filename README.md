@@ -1,111 +1,61 @@
-# Crack Analysis Project
+# Structural Crack Detection
 
-## Important Links & Dataset Modifications
-- **Model Link:** [ResNet50 Cracks Finetuned](https://huggingface.co/vibecoderss/resnet50-cracks-finetuned)
-- **Dataset:** [Concrete Crack Images for Classification](https://www.kaggle.com/datasets/arnavr10880/concrete-crack-images-for-classification?resource=download)
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![Framework](https://img.shields.io/badge/framework-TensorFlow%20%2F%20Streamlit-orange)
 
-**Note:** The dataset used for this project was not used exactly as is; it was augmented and clustered using PCA and MiniBatchKMeans to separate different crack classifications. The processing script for this was as follows:
+A computer-vision pipeline that analyzes photos of concrete cracks and estimates their **severity, age, likely cause, and intensity**, served through an interactive Streamlit app.
 
-```python
-import tensorflow as tf
-import numpy as np
-import os
-import cv2
-import shutil
-from tensorflow.keras.applications import ResNet50
-from tensorflow.keras.models import Model
-from sklearn.decomposition import PCA
-from sklearn.cluster import MiniBatchKMeans
-from sklearn.metrics import silhouette_score
+A fine-tuned ResNet50 classifier predicts crack severity (`No_Crack`, `Minor`, `Moderate`, `Severe`), while a classical CV pipeline (Canny edge detection + Hough line analysis) estimates crack age, orientation, and probable cause.
 
-print("GPUs Available:", len(tf.config.list_physical_devices('GPU')))
-strategy = tf.distribute.MirroredStrategy()
-print("Using GPUs:", strategy.num_replicas_in_sync)
+## Features
 
-IMG_SIZE = 224
-BATCH_SIZE = 16
+- 📤 Upload a crack photo and get an instant analysis
+- 🧠 Severity classification via a fine-tuned ResNet50 model
+- 🔎 Edge-based intensity map and crack-age estimation
+- 📐 Hough-line based cause/orientation analysis (structural stress, overloading, shrinkage/thermal)
 
-raw_dataset = tf.keras.preprocessing.image_dataset_from_directory(
-    "D:\Crack Dataset\Positive",
-    labels=None,
-    class_names=["Positive"],
-    image_size=(224, 224),
-    batch_size=16,
-    shuffle=False
-)
-image_paths = raw_dataset.file_paths
+## Project Structure
 
-def preprocess_batch(batch_images):
-    def process_image(img):
-        img = img.numpy().astype(np.uint8)
-        img = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
-        img = cv2.GaussianBlur(img, (5,5), 0)
-        edges = cv2.Canny(img, 50, 150)
-        edges = np.stack([edges]*3, axis=-1)
-        return edges
-
-    processed = tf.map_fn(
-        lambda img: tf.py_function(process_image, [img], tf.uint8),
-        batch_images,
-        fn_output_signature=tf.uint8
-    )
-    processed.set_shape((None, 224, 224, 3))
-    processed = tf.cast(processed, tf.float32)
-    processed = tf.keras.applications.resnet50.preprocess_input(processed)
-    return processed
-
-dataset = raw_dataset.map(
-    lambda x: preprocess_batch(x),
-    num_parallel_calls=tf.data.AUTOTUNE
-)
-dataset = dataset.prefetch(tf.data.AUTOTUNE)
-
-with strategy.scope():
-    base_model = ResNet50(
-        weights='imagenet',
-        include_top=False,
-        input_shape=(224,224,3)
-    )
-    x = tf.keras.layers.GlobalAveragePooling2D()(base_model.output)
-    model = Model(inputs=base_model.input, outputs=x)
-
-features = model.predict(dataset, verbose=1)
-
-pca = PCA(n_components=100, random_state=42)
-features_pca = pca.fit_transform(features)
-
-kmeans = MiniBatchKMeans(
-    n_clusters=3,
-    batch_size=1000,
-    random_state=42
-)
-clusters = kmeans.fit_predict(features_pca)
-score = silhouette_score(features_pca, clusters)
-
-source_dir = "D:\Crack Dataset\Positive"
-image_paths = sorted([
-    os.path.join(source_dir, fname)
-    for fname in os.listdir(source_dir)
-])
-output_dir = "Clustered_Output"
-os.makedirs(output_dir, exist_ok=True)
-for i in range(3):
-    os.makedirs(os.path.join(output_dir, f"Cluster_{i}"), exist_ok=True)
-
-for img_path, cluster_id in zip(image_paths, clusters):
-    img_name = os.path.basename(img_path)
-    dst_path = os.path.join(output_dir, f"Cluster_{cluster_id}", img_name)
-    shutil.copy(img_path, dst_path)
+```
+├── website/
+│   └── app.py                 # Streamlit application
+├── model/
+│   └── ModelCard.md           # Model details, training data, metrics, limitations
+├── scripts/
+│   └── cluster_dataset.py     # Dataset preprocessing / clustering utility (see below)
+├── DL_Final_Model.ipynb       # Model training notebook
+└── requirements.txt
 ```
 
-## Running the Application
-Ensure that the correct virtual environment is active. Install the required dependencies:
+## Model
+
+The classifier is a ResNet50 fine-tuned for crack severity classification:
+**[resnet50-cracks-finetuned](https://huggingface.co/vibecoderss/resnet50-cracks-finetuned)** (HuggingFace).
+
+See [`model/ModelCard.md`](model/ModelCard.md) for training data, metrics, and known limitations.
+
+## Dataset Preparation
+
+Training images ([Concrete Crack Images for Classification](https://www.kaggle.com/datasets/arnavr10880/concrete-crack-images-for-classification?resource=download)) were not used as-is — they were first clustered into visually distinct crack subtypes using ResNet50 feature extraction, PCA, and MiniBatchKMeans, so each subtype could be reviewed and labeled separately before training. That preprocessing step lives in [`scripts/cluster_dataset.py`](scripts/cluster_dataset.py):
+
 ```bash
-pip install -r requirements.txt
+python scripts/cluster_dataset.py --source "path/to/Positive" --output Clustered_Output --clusters 3
 ```
 
-To run the Streamlit application:
-```bash
-cd website
-streamlit run app.py
-```
+## Getting Started
+
+1. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+2. Download the fine-tuned model from [HuggingFace](https://huggingface.co/vibecoderss/resnet50-cracks-finetuned) and place it at `model/final_model.h5`.
+3. Run the app:
+   ```bash
+   cd website
+   streamlit run app.py
+   ```
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

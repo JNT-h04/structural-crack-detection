@@ -1,3 +1,5 @@
+import os
+
 import streamlit as st
 import cv2
 import numpy as np
@@ -14,7 +16,8 @@ st.markdown("<h1 style='text-align: center;'>🔥 Crack Analysis System</h1>", u
 # =========================
 # LOAD MODEL
 # =========================
-model = tf.keras.models.load_model("D:/dl_final/model/final_model.h5", compile=False)
+MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "model", "final_model.h5")
+model = tf.keras.models.load_model(MODEL_PATH, compile=False)
 class_names = ['Minor', 'Moderate', 'No_Crack', 'Severe']
 
 # =========================
