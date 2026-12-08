@@ -1,0 +1,10 @@
+              precision    recall  f1-score   support
+
+       Minor     0.7528    0.8874    0.8146       302
+    Moderate     0.9660    0.9259    0.9455      1997
+    No_Crack     0.9993    0.9990    0.9992      3016
+      Severe     0.9119    0.9518    0.9314       685
+
+    accuracy                         0.9637      6000
+   macro avg     0.9075    0.9410    0.9227      6000
+weighted avg     0.9659    0.9637    0.9643      6000
