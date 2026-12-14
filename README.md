@@ -32,11 +32,9 @@ A fine-tuned ResNet50 classifier predicts crack severity (`No_Crack`, `Minor`, `
 ## Model
 
 The classifier is a ResNet50 fine-tuned for crack severity classification:
-**[resnet50-cracks-finetuned](https://huggingface.co/vibecoderss/resnet50-cracks-finetuned)** (HuggingFace).
+**[janit-b/resnet50-crack-severity](https://huggingface.co/janit-b/resnet50-crack-severity)** (Hugging Face). It is the retrained model with the class-weight fix, saved in float32 so it loads with any recent TensorFlow.
 
 See [`model/ModelCard.md`](model/ModelCard.md) for training data, metrics, and known limitations.
-
-> The hosted model above comes from the first training run, before the class-weight fix described below. The retrained model is not uploaded yet.
 
 ## Results
 
@@ -87,7 +85,7 @@ python scripts/cluster_dataset.py --source "path/to/Positive" --output Clustered
    ```bash
    pip install -r requirements.txt
    ```
-2. Download the fine-tuned model from [HuggingFace](https://huggingface.co/vibecoderss/resnet50-cracks-finetuned) and place it at `model/final_model.h5`.
+2. Download `final_model_fixed_weights.h5` from [Hugging Face](https://huggingface.co/janit-b/resnet50-crack-severity/tree/main) and save it as `model/final_model.h5`.
 3. Run the app:
    ```bash
    cd website

@@ -5,6 +5,7 @@
 - **Base Architecture:** ResNet50
 - **Task:** Image Classification / Crack Analysis
 - **Framework:** TensorFlow / Keras
+- **Download:** [janit-b/resnet50-crack-severity](https://huggingface.co/janit-b/resnet50-crack-severity) (float32 `.h5`, loads with TensorFlow 2.10 to 2.21)
 
 ## Intended Use
 This model is intended to analyze images of concrete cracks to determine severity. Working in conjunction with computer vision pipelines (e.g., Canny edge detection, Hough lines), the overall system evaluates the crack's attributes to predict structural risk.
